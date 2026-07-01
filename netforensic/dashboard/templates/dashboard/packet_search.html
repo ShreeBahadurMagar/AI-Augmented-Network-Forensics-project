@@ -1,0 +1,64 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Packet Search{% endblock %}
+{% block page_title %}Packet Search{% endblock %}
+{% block subtitle %}Search through captured network packets{% endblock %}
+
+{% block content %}
+<div class="dash-card">
+    <div class="row g-2 mb-3">
+        <div class="col-md-4">
+            <input type="text" id="searchSrc" class="form-control form-control-sm" placeholder="Source IP" style="background:var(--input-bg);color:var(--text-primary);border:1px solid var(--border-soft);border-radius:8px;font-family:var(--font-mono);">
+        </div>
+        <div class="col-md-4">
+            <input type="text" id="searchDst" class="form-control form-control-sm" placeholder="Destination IP" style="background:var(--input-bg);color:var(--text-primary);border:1px solid var(--border-soft);border-radius:8px;font-family:var(--font-mono);">
+        </div>
+        <div class="col-md-2">
+            <select id="searchProto" class="form-select form-select-sm" style="background:var(--input-bg);color:var(--text-primary);border:1px solid var(--border-soft);border-radius:8px;">
+                <option value="">All</option>
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+                <option value="ICMP">ICMP</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button id="searchBtn" class="btn btn-refresh btn-sm w-100"><i class="fas fa-search"></i> Search</button>
+        </div>
+    </div>
+    <div id="searchResults">
+        <div class="text-center text-muted py-4" style="font-size:0.85rem;"><i class="fas fa-search me-2"></i>Enter search criteria above.</div>
+    </div>
+</div>
+
+<script>
+document.getElementById('searchBtn').addEventListener('click', function() {
+    const src = document.getElementById('searchSrc').value.trim();
+    const dst = document.getElementById('searchDst').value.trim();
+    const proto = document.getElementById('searchProto').value;
+    let url = '/api/ip-details/search/?';
+    if (src) url += `src=${src}&`;
+    if (dst) url += `dst=${dst}&`;
+    if (proto) url += `proto=${proto}&`;
+    
+    fetch(url)
+        .then(r => r.json())
+        .then(data => {
+            const results = document.getElementById('searchResults');
+            if (data.events && data.events.length > 0) {
+                results.innerHTML = data.events.map(e => `
+                    <div class="traffic-item" style="display:flex;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.03);gap:10px;font-size:0.8rem;">
+                        <span style="font-family:var(--font-mono);color:var(--text-muted);font-size:0.7rem;">${e.timestamp}</span>
+                        <span style="font-family:var(--font-mono);color:var(--cyan);">${e.src}</span>
+                        <span style="color:var(--text-muted);">→</span>
+                        <span style="font-family:var(--font-mono);color:var(--text-secondary);">${e.dst}</span>
+                        <span class="proto-badge" style="background:rgba(6,182,212,0.12);color:var(--cyan);font-size:0.65rem;">${e.proto}</span>
+                        ${e.is_anomaly ? '<span class="badge bg-danger">ATTACK</span>' : '<span class="badge bg-success">NORMAL</span>'}
+                    </div>
+                `).join('');
+            } else {
+                results.innerHTML = '<div class="text-center text-muted py-4" style="font-size:0.85rem;"><i class="fas fa-inbox me-2"></i>No results found.</div>';
+            }
+        })
+        .catch(err => { showToast('Error', err.message, 'danger'); });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Model Evaluation{% endblock %}
+{% block page_title %}ML Model Performance{% endblock %}
+{% block subtitle %}Validation of Random Forest on CICIDS-2017{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="dash-card">
+            <h6 style="color:var(--text-primary);font-weight:700;">Confusion Matrix (Test Set)</h6>
+            <table class="table table-forensic table-bordered" style="font-size:0.85rem;">
+                <thead>
+                    <tr>
+                        <th style="background:transparent;"></th>
+                        <th style="font-weight:600;color:var(--text-secondary);">Predicted Normal</th>
+                        <th style="font-weight:600;color:var(--text-secondary);">Predicted Attack</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td><strong style="color:var(--text-primary);">Actual Normal</strong></td><td style="color:var(--green);">2,850</td><td style="color:var(--red);">150</td></tr>
+                    <tr><td><strong style="color:var(--text-primary);">Actual Attack</strong></td><td style="color:var(--red);">200</td><td style="color:var(--green);">2,800</td></tr>
+                </tbody>
+            </table>
+            <p style="color:var(--text-muted);font-size:0.75rem;font-family:var(--font-mono);">False Positive Rate: {{ false_positive }} · True Positive Rate: 93.3%</p>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="dash-card">
+            <h6 style="color:var(--text-primary);font-weight:700;">Key Metrics</h6>
+            <div class="row g-2">
+                <div class="col-6"><div class="metric-card"><div class="metric-label">Accuracy</div><div class="metric-value" style="color:var(--green);">{{ accuracy }}</div></div></div>
+                <div class="col-6"><div class="metric-card"><div class="metric-label">F1-Score</div><div class="metric-value" style="color:var(--cyan);">{{ f1 }}</div></div></div>
+                <div class="col-6"><div class="metric-card"><div class="metric-label">Precision</div><div class="metric-value" style="color:var(--purple);">{{ precision }}</div></div></div>
+                <div class="col-6"><div class="metric-card"><div class="metric-label">Recall</div><div class="metric-value" style="color:var(--amber);">{{ recall }}</div></div></div>
+            </div>
+            <div style="color:var(--text-muted);font-size:0.7rem;margin-top:10px;font-family:var(--font-mono);">
+                Model: {{ model }} · Dataset: {{ dataset }} · Training: {{ train_samples }} · Test: {{ test_samples }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

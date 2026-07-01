@@ -1,0 +1,45 @@
+{% extends "dashboard/base.html" %}
+{% block title %}ML Models{% endblock %}
+{% block page_title %}ML Models{% endblock %}
+{% block subtitle %}Monitor and manage machine learning models{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="dash-card">
+            <h6 style="color:var(--text-primary);font-weight:700;"><i class="fas fa-tree text-primary me-2"></i>Random Forest</h6>
+            <div class="row g-2">
+                <div class="col-6"><div class="metric-card"><div class="metric-label">Accuracy</div><div class="metric-value" style="color:var(--green);">97.3%</div></div></div>
+                <div class="col-6"><div class="metric-card"><div class="metric-label">F1-Score</div><div class="metric-value" style="color:var(--cyan);">90.6%</div></div></div>
+                <div class="col-6"><div class="metric-card"><div class="metric-label">Precision</div><div class="metric-value" style="color:var(--purple);">92.3%</div></div></div>
+                <div class="col-6"><div class="metric-card"><div class="metric-label">Recall</div><div class="metric-value" style="color:var(--amber);">89.1%</div></div></div>
+            </div>
+            <div style="color:var(--text-muted);font-size:0.7rem;margin-top:10px;">Status: <span class="badge bg-success">Trained</span> on CICIDS-2017</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="dash-card">
+            <h6 style="color:var(--text-primary);font-weight:700;"><i class="fas fa-tree text-warning me-2"></i>Isolation Forest</h6>
+            <div class="row g-2">
+                <div class="col-6"><div class="metric-card"><div class="metric-label">Accuracy</div><div class="metric-value" style="color:var(--green);">89.4%</div></div></div>
+                <div class="col-6"><div class="metric-card"><div class="metric-label">F1-Score</div><div class="metric-value" style="color:var(--cyan);">84.2%</div></div></div>
+                <div class="col-6"><div class="metric-card"><div class="metric-label">Precision</div><div class="metric-value" style="color:var(--purple);">86.7%</div></div></div>
+                <div class="col-6"><div class="metric-card"><div class="metric-label">Recall</div><div class="metric-value" style="color:var(--amber);">81.9%</div></div></div>
+            </div>
+            <div style="color:var(--text-muted);font-size:0.7rem;margin-top:10px;">Status: <span class="badge bg-success">Trained</span> on CICIDS-2017</div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="dash-card">
+            <h6 style="color:var(--text-primary);font-weight:700;"><i class="fas fa-robot me-2" style="color:var(--cyan);"></i>Model Performance Summary</h6>
+            <p style="color:var(--text-muted);font-size:0.8rem;">Both models trained on CICIDS-2017. Random Forest detects known attacks; Isolation Forest detects zero-day anomalies.</p>
+            <div class="progress" style="height:20px;background:var(--border-soft);border-radius:8px;">
+                <div class="progress-bar bg-success" style="width:97.3%;border-radius:8px;">Random Forest 97.3%</div>
+            </div>
+            <div class="progress mt-2" style="height:20px;background:var(--border-soft);border-radius:8px;">
+                <div class="progress-bar bg-warning" style="width:89.4%;border-radius:8px;">Isolation Forest 89.4%</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

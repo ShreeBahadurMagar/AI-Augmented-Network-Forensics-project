@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetForensic - Network Map</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.css" rel="stylesheet">
+    
+    <style>
+        /* ============================================
+                   CSS VARIABLES & THEMES (Clean & Readable)
+                   ============================================ */
+        :root {
+            --bg-body: #f0f4f8;
+            --bg-sidebar: rgba(255,255,255,0.85);
+            --bg-card: rgba(255,255,255,0.75);
+            --bg-graph: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255,255,255,0.3);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            --sidebar-link: #475569;
+            --sidebar-link-hover: #0f172a;
+            --sidebar-active: rgba(59, 130, 246, 0.15);
+            --btn-close-filter: none;
+            --glass-blur: 12px;
+            --graph-border: #e2e8f0;
+            --node-normal: #3b82f6;
+            --node-attack: #ef4444;
+        }
+
+        [data-bs-theme="dark"] {
+            --bg-body: #0a0e1a;
+            --bg-sidebar: rgba(15, 23, 42, 0.92);
+            --bg-card: rgba(30, 41, 59, 0.8);
+            --bg-graph: #111827;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #64748b;
+            --border-color: rgba(255,255,255,0.06);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --sidebar-link: #94a3b8;
+            --sidebar-link-hover: #ffffff;
+            --sidebar-active: rgba(59, 130, 246, 0.2);
+            --btn-close-filter: invert(1) grayscale(100%) brightness(200%);
+            --graph-border: #1e293b;
+            --node-normal: #60a5fa;
+            --node-attack: #f87171;
+        }
+
+        /* ============================================
+                   GLOBAL
+                   ============================================ */
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-body); }
+        ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 10px; }
+
+        /* ============================================
+                   GLASS SIDEBAR
+                   ============================================ */
+        .sidebar {
+            background: var(--bg-sidebar);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border-right: 1px solid var(--border-color);
+            min-height: 100vh;
+            padding: 20px 15px;
+            transition: background 0.4s, border-color 0.4s, left 0.3s;
+            box-shadow: 4px 0 30px rgba(0,0,0,0.05);
+        }
+        @media (min-width: 768px) {
+            .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+            .hamburger-btn { display: none !important; }
+            .sidebar-overlay { display: none !important; }
+        }
+        @media (max-width: 767.98px) {
+            .sidebar {
+                position: fixed; left: -300px; top: 0; width: 280px; height: 100vh; z-index: 1050;
+                box-shadow: 4px 0 30px rgba(0,0,0,0.3); overflow-y: auto;
+            }
+            .sidebar.open { left: 0; }
+            .sidebar-overlay {
+                display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 1040;
+            }
+            .sidebar-overlay.active { display: block; }
+        }
+        .sidebar .brand { color: var(--text-primary); font-weight: 700; font-size: 1.4rem; }
+        .sidebar .brand i { color: #3b82f6; }
+        .sidebar .nav-link {
+            color: var(--sidebar-link); font-weight: 500; padding: 12px 16px; border-radius: 10px; margin-bottom: 4px; transition: all 0.2s;
+        }
+        .sidebar .nav-link i { width: 24px; }
+        .sidebar .nav-link:hover { background-color: var(--sidebar-active); color: var(--sidebar-link-hover); }
+        .sidebar .nav-link.active { background-color: #3b82f6; color: #ffffff; box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
+
+        /* ============================================
+                   GLASS STAT CARDS
+                   ============================================ */
+        .stat-mini-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px 20px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        .stat-mini-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.08); }
+        .stat-mini-card .stat-label { color: var(--text-secondary); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-mini-card .stat-number { color: var(--text-primary); font-weight: 700; font-size: 1.6rem; margin: 0; }
+
+        /* ============================================
+                   GRAPH CARD (Clean, Readable)
+                   ============================================ */
+        .graph-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: background 0.4s, border-color 0.4s;
+        }
+        /* Graph canvas container — SOLID background for text clarity */
+        #networkGraph {
+            width: 100%;
+            height: 62vh;
+            min-height: 400px;
+            background: var(--bg-graph);
+            border-radius: 14px;
+            border: 1px solid var(--graph-border);
+            transition: background 0.4s, border-color 0.4s;
+            position: relative;
+        }
+        @media (max-width: 576px) {
+            #networkGraph { height: 45vh; min-height: 300px; }
+        }
+
+        /* ============================================
+                   LEGEND (Clean & Clear)
+                   ============================================ */
+        .graph-legend {
+            display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; margin-top: 18px;
+        }
+        .graph-legend .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text-secondary); }
+        .graph-legend .color-dot { 
+            width: 14px; height: 14px; border-radius: 50%; display: inline-block; 
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        .graph-legend .legend-line { width: 24px; height: 3px; border-radius: 4px; display: inline-block; }
+
+        /* ============================================
+                   THEME TOGGLE
+                   ============================================ */
+        .theme-switch-wrapper { display: flex; align-items: center; gap: 8px; }
+        .theme-switch-wrapper .icon-sun { color: #f59e0b; font-size: 1rem; }
+        .theme-switch-wrapper .icon-moon { color: #94a3b8; font-size: 1rem; }
+        .theme-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+        .theme-switch input { opacity: 0; width: 0; height: 0; }
+        .theme-slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e1; transition: .3s; border-radius: 34px;
+        }
+        .theme-slider:before {
+            content: ""; position: absolute; height: 16px; width: 16px; left: 4px; bottom: 4px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .theme-slider { background-color: #3b82f6; }
+        input:checked + .theme-slider:before { transform: translateX(20px); }
+
+        /* ============================================
+                   BADGE STYLING
+                   ============================================ */
+        .badge-glow {
+            box-shadow: 0 0 16px rgba(59,130,246,0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== SIDEBAR OVERLAY ===== -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <!-- ===== SIDEBAR ===== -->
+            <div class="col-md-2 sidebar" id="mainSidebar">
+                <div class="d-flex align-items-center justify-content-between mb-4 px-2">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-shield-halved fa-2x text-primary me-2"></i>
+                        <span class="brand">NetForensic</span>
+                    </div>
+                    <button class="btn btn-sm btn-close d-md-none" style="filter: var(--btn-close-filter);" onclick="toggleSidebar()"></button>
+                </div>
+                <nav class="nav flex-column">
+                    <a class="nav-link" href="{% url 'index' %}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                    <a class="nav-link" href="#"><i class="fas fa-network-wired"></i> Traffic</a>
+                    <a class="nav-link" href="#"><i class="fas fa-exclamation-triangle"></i> Alerts</a>
+                    <a class="nav-link" href="{% url 'ai_assistant' %}"><i class="fas fa-robot"></i> AI Assistant</a>
+                    <a class="nav-link active" href="{% url 'network_map' %}"><i class="fas fa-project-diagram"></i> Network Map</a>
+                    <a class="nav-link" href="#"><i class="fas fa-cog"></i> Settings</a>
+                </nav>
+                <div class="mt-auto pt-4">
+                    <hr style="border-color: var(--border-color);">
+                    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm w-100"><i class="fas fa-sign-out-alt me-2"></i>Logout</a>
+                </div>
+            </div>
+
+            <!-- ===== MAIN CONTENT ===== -->
+            <div class="col-md-10 p-3 p-md-4 main-content">
+                
+                <!-- ===== HEADER ===== -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <button class="btn btn-primary btn-sm hamburger-btn" onclick="toggleSidebar()" style="background: rgba(59,130,246,0.9); backdrop-filter: blur(4px); border: none; box-shadow: 0 4px 12px rgba(59,130,246,0.25);">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <div>
+                            <h5 class="fw-bold mb-0" style="color: var(--text-primary);">
+                                <i class="fas fa-project-diagram text-primary me-1"></i>Network Map
+                            </h5>
+                            <p class="text-muted mb-0" style="font-size: 0.75rem;">IP relationship visualization</p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <button id="refreshGraphBtn" class="btn btn-sm btn-outline-secondary" style="backdrop-filter: blur(4px); background: var(--bg-card);">
+                            <i class="fas fa-sync-alt"></i> <span class="d-none d-sm-inline">Refresh</span>
+                        </button>
+                        <button id="fitGraphBtn" class="btn btn-sm btn-primary" style="box-shadow: 0 4px 12px rgba(59,130,246,0.2);">
+                            <i class="fas fa-arrows-alt"></i> <span class="d-none d-sm-inline">Fit View</span>
+                        </button>
+                        <div class="theme-switch-wrapper">
+                            <i class="fas fa-sun icon-sun"></i>
+                            <label class="theme-switch">
+                                <input type="checkbox" id="themeCheckbox" checked>
+                                <span class="theme-slider"></span>
+                            </label>
+                            <i class="fas fa-moon icon-moon"></i>
+                        </div>
+                        <span class="badge bg-primary p-2 d-none d-sm-inline-block badge-glow"><i class="fas fa-user"></i> {{ username }}</span>
+                    </div>
+                </div>
+
+                <!-- ===== GLASS STATS PANEL ===== -->
+                <div class="row g-2 mb-3" id="statsPanel">
+                    <div class="col-4 col-md-3">
+                        <div class="stat-mini-card">
+                            <div class="stat-label"><i class="fas fa-network-wired me-1 text-primary"></i>Total IPs</div>
+                            <div class="stat-number" id="statNodes">0</div>
+                        </div>
+                    </div>
+                    <div class="col-4 col-md-3">
+                        <div class="stat-mini-card">
+                            <div class="stat-label"><i class="fas fa-arrows-left-right me-1 text-info"></i>Connections</div>
+                            <div class="stat-number" id="statEdges">0</div>
+                        </div>
+                    </div>
+                    <div class="col-4 col-md-3">
+                        <div class="stat-mini-card" style="border-left: 3px solid var(--node-attack);">
+                            <div class="stat-label"><i class="fas fa-bug me-1 text-danger"></i>Attack IPs</div>
+                            <div class="stat-number text-danger" id="statAttacks">0</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <div class="stat-mini-card">
+                            <div class="stat-label"><i class="fas fa-circle text-success me-1" style="font-size: 0.6rem;"></i>Status</div>
+                            <div class="stat-number text-success" style="font-size: 1.2rem;" id="statStatus">
+                                <i class="fas fa-check-circle me-1"></i> Active
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== GRAPH (Clean, No Glowing Blur) ===== -->
+                <div class="graph-card">
+                    <div id="networkGraph">
+                        <div class="d-flex justify-content-center align-items-center h-100 text-muted">
+                            <i class="fas fa-spinner fa-pulse fa-2x me-3 text-primary"></i> Loading network topology...
+                        </div>
+                    </div>
+                    <div class="graph-legend">
+                        <div class="legend-item"><span class="color-dot" style="background: var(--node-normal);"></span> Normal IP</div>
+                        <div class="legend-item"><span class="color-dot" style="background: var(--node-attack);"></span> Attack IP</div>
+                        <div class="legend-item"><span class="legend-line" style="background: var(--node-normal);"></span> Normal Traffic</div>
+                        <div class="legend-item"><span class="legend-line" style="background: var(--node-attack);"></span> Attack Path</div>
+                        <div class="legend-item"><i class="fas fa-circle me-1" style="font-size: 0.5rem; color: var(--text-muted);"></i> Size = Traffic Volume</div>
+                    </div>
+                </div>
+
+                <div class="mt-3 text-center text-muted small">
+                    <p class="mb-0"><i class="fas fa-info-circle me-1"></i> Hover for details · Drag to pan · Scroll to zoom</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ---------- SIDEBAR ----------
+        function toggleSidebar() {
+            document.getElementById('mainSidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+        document.addEventListener('click', function(event) {
+            const sidebar = document.getElementById('mainSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (window.innerWidth < 768 && !sidebar.contains(event.target) && !event.target.closest('.hamburger-btn') && sidebar.classList.contains('open')) {
+                toggleSidebar();
+            }
+        });
+
+        // ---------- THEME ----------
+        const checkbox = document.getElementById('themeCheckbox');
+        const html = document.documentElement;
+        if (localStorage.getItem('theme') === 'light') {
+            html.setAttribute('data-bs-theme', 'light');
+            if(checkbox) checkbox.checked = false;
+        } else {
+            html.setAttribute('data-bs-theme', 'dark');
+            if(checkbox) checkbox.checked = true;
+        }
+        if(checkbox) {
+            checkbox.addEventListener('change', function() {
+                if (this.checked) {
+                    html.setAttribute('data-bs-theme', 'dark');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    html.setAttribute('data-bs-theme', 'light');
+                    localStorage.setItem('theme', 'light');
+                }
+                loadGraph(); // Reload to update background
+            });
+        }
+
+        // ---------- GRAPH (Clean & Readable) ----------
+        let network = null;
+
+        function loadGraph() {
+            const container = document.getElementById('networkGraph');
+            container.innerHTML = '<div class="d-flex justify-content-center align-items-center h-100"><div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div></div>';
+
+            fetch('/graph-data/')
+                .then(response => response.json())
+                .then(data => {
+                    // Update stats
+                    document.getElementById('statNodes').textContent = data.stats.total_nodes;
+                    document.getElementById('statEdges').textContent = data.stats.total_edges;
+                    document.getElementById('statAttacks').textContent = data.stats.attack_nodes;
+                    document.getElementById('statStatus').innerHTML = data.stats.total_nodes > 0 ? 
+                        '<i class="fas fa-check-circle me-1"></i> Active' : 
+                        '<i class="fas fa-pause-circle me-1 text-warning"></i> Idle';
+
+                    if (data.nodes.length === 0) {
+                        container.innerHTML = `
+                            <div class="d-flex flex-column justify-content-center align-items-center h-100 text-muted">
+                                <i class="fas fa-project-diagram fa-4x mb-3 opacity-25" style="color: var(--text-muted);"></i>
+                                <p style="font-weight: 500;">No Network Data</p>
+                                <small>Upload a PCAP or start <strong>Live Capture</strong> to populate the map.</small>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    const bgColor = getComputedStyle(document.documentElement).getPropertyValue('--bg-graph').trim() || '#ffffff';
+                    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#475569';
+
+                    // --- Nodes: Clean, minimal shadow for readability ---
+                    const enhancedNodes = data.nodes.map(node => {
+                        const isAttack = node.color === '#ef4444';
+                        return {
+                            ...node,
+                            shadow: {
+                                enabled: true,
+                                size: isAttack ? 6 : 4,        // <-- Reduced shadow
+                                blur: isAttack ? 6 : 4,         // <-- Minimal blur
+                                color: isAttack ? 'rgba(239, 68, 68, 0.25)' : 'rgba(0,0,0,0.1)'
+                            },
+                            borderWidth: isAttack ? 3 : 2,
+                            borderColor: isAttack ? '#ef4444' : '#3b82f6'
+                        };
+                    });
+
+                    // --- Edges: No shadows, clean lines ---
+                    const enhancedEdges = data.edges.map(edge => {
+                        const isAttack = edge.color === '#ef4444';
+                        return {
+                            ...edge,
+                            dashes: isAttack ? [6, 4] : false,
+                            shadow: { enabled: false }   // <-- No edge shadows for clarity
+                        };
+                    });
+
+                    const nodes = new vis.DataSet(enhancedNodes);
+                    const edges = new vis.DataSet(enhancedEdges);
+
+                    const options = {
+                        nodes: {
+                            shape: 'dot',
+                            font: { color: textColor, size: 13, face: 'Inter', strokeWidth: 0 },
+                            shadow: { enabled: true }
+                        },
+                        edges: {
+                            smooth: { type: 'continuous', roundness: 0.15 },
+                            arrows: { to: { enabled: true, scaleFactor: 0.4 } },
+                            font: { color: textColor, size: 10 }
+                        },
+                        physics: {
+                            enabled: true,
+                            stabilization: { iterations: 80 },
+                            barnesHut: {
+                                gravitationalConstant: -2000,
+                                centralGravity: 0.3,
+                                springLength: 200,
+                                springConstant: 0.04,
+                                damping: 0.09
+                            }
+                        },
+                        interaction: {
+                            hover: true,
+                            tooltipDelay: 100,
+                            navigationButtons: true,
+                            keyboard: true
+                        },
+                        layout: { randomSeed: 42 },
+                        background: bgColor
+                    };
+
+                    network = new vis.Network(container, { nodes, edges }, options);
+                    network.fit({ animation: true });
+
+                    window.addEventListener('resize', () => { if (network) network.fit(); });
+
+                    network.on('stabilizationIterationsDone', () => {
+                        network.fit({ animation: true });
+                    });
+
+                })
+                .catch(err => {
+                    console.error('Graph error:', err);
+                    container.innerHTML = `
+                        <div class="d-flex flex-column justify-content-center align-items-center h-100 text-danger">
+                            <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+                            <p style="font-weight: 500;">Error Loading Graph</p>
+                            <small>${err.message}</small>
+                            <button class="btn btn-sm btn-outline-secondary mt-3" onclick="loadGraph()">Retry</button>
+                        </div>
+                    `;
+                });
+        }
+
+        // ---------- BUTTONS ----------
+        document.getElementById('refreshGraphBtn')?.addEventListener('click', function() {
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            this.disabled = true;
+            loadGraph();
+            setTimeout(() => {
+                this.innerHTML = '<i class="fas fa-sync-alt"></i> <span class="d-none d-sm-inline">Refresh</span>';
+                this.disabled = false;
+            }, 1000);
+        });
+
+        document.getElementById('fitGraphBtn')?.addEventListener('click', function() {
+            if (network) network.fit({ animation: true });
+        });
+
+        // ---------- LOAD ----------
+        document.addEventListener('DOMContentLoaded', loadGraph);
+    </script>
+</body>
+</html>

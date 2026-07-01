@@ -1,0 +1,51 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Threat Intelligence{% endblock %}
+{% block page_title %}Threat Intelligence{% endblock %}
+{% block subtitle %}IP reputation and threat context (simulated blacklist){% endblock %}
+
+{% block content %}
+<div class="dash-card">
+    <p style="color:var(--text-muted);font-size:0.8rem;margin-bottom:15px;">
+        <i class="fas fa-info-circle me-1" style="color:var(--cyan);"></i>
+        IPs extracted from alerts and anomalies. This uses a local blacklist (simulated).
+    </p>
+    <div class="table-responsive">
+        <table class="table table-forensic table-hover mb-0" style="font-size:0.85rem;">
+            <thead>
+                <tr>
+                    <th style="font-weight:600;color:var(--text-secondary);">IP Address</th>
+                    <th style="font-weight:600;color:var(--text-secondary);">Reputation</th>
+                    <th style="font-weight:600;color:var(--text-secondary);">Reason</th>
+                    <th style="font-weight:600;color:var(--text-secondary);">Risk</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in results %}
+                <tr>
+                    <td style="font-family:var(--font-mono);color:var(--cyan);">{{ item.ip }}</td>
+                    <td>
+                        {% if item.reputation == 'Malicious' %}
+                            <span class="badge bg-danger"><i class="fas fa-skull"></i> Malicious</span>
+                        {% else %}
+                            <span class="badge bg-success"><i class="fas fa-check"></i> Clean</span>
+                        {% endif %}
+                    </td>
+                    <td style="color:var(--text-secondary);">{{ item.reason }}</td>
+                    <td>
+                        {% if item.risk == 'High' %}
+                            <span class="badge bg-danger">High</span>
+                        {% elif item.risk == 'Medium' %}
+                            <span class="badge bg-warning">Medium</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Low</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4" style="font-size:0.85rem;"><i class="fas fa-inbox me-2"></i>No IPs found to analyze.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

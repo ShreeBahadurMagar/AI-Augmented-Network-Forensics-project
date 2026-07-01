@@ -1,0 +1,53 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Attack Timeline{% endblock %}
+{% block page_title %}Attack Timeline{% endblock %}
+{% block subtitle %}Visual timeline of security incidents (last 72 hours){% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dash-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="text-muted" style="font-size:0.7rem;"><i class="fas fa-chart-bar me-1"></i> Attacks detected per hour</span>
+        <span class="badge bg-danger" id="totalAttacks">0</span>
+    </div>
+    <div class="chart-container" style="height:300px;">
+        <canvas id="timelineChart"></canvas>
+    </div>
+</div>
+
+<script>
+const data = {{ timeline_data|safe }};
+const ctx = document.getElementById('timelineChart').getContext('2d');
+const total = data.reduce((s, d) => s + d.count, 0);
+document.getElementById('totalAttacks').textContent = `Total: ${total}`;
+
+const isDark = document.documentElement.getAttribute('data-bs-theme') !== 'light';
+const textColor = isDark ? '#94a3b8' : '#475569';
+const gridColor = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)';
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: data.length > 0 ? data.map(d => d.hour) : ['No Data'],
+        datasets: [{
+            label: 'Attacks',
+            data: data.length > 0 ? data.map(d => d.count) : [0],
+            backgroundColor: 'rgba(239, 68, 68, 0.7)',
+            borderRadius: 6,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1, color: textColor } },
+            x: { ticks: { color: textColor, maxTicksLimit: 12, font: { size: 9 } } }
+        }
+    }
+});
+</script>
+{% endblock %}
